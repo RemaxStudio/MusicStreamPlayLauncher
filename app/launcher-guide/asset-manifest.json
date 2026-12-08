@@ -1,0 +1,295 @@
+{
+  "figma_file": "lkBu5TkmjDKM97E5K0yX4j",
+  "product_node": "190:3034",
+  "assets": [
+    {
+      "name": "guide1_bg",
+      "source": "190:3123",
+      "original": "originals/figma/guide1_bg.png",
+      "original_size": [
+        1125,
+        2436
+      ],
+      "original_sha256": "41d98f071d5732b27a4a6efb40d9b5212b230b77f9ab3e5025a17613d62dab27",
+      "output": "images/guide1_bg.webp",
+      "size": [
+        1125,
+        2436
+      ],
+      "bytes": 46074,
+      "method": "center crop, preserve aspect ratio, flatten on Figma canvas #FFFFFF"
+    },
+    {
+      "name": "guide_title",
+      "source": "190:3132",
+      "original": "originals/figma/guide_title.png",
+      "original_size": [
+        1029,
+        384
+      ],
+      "original_sha256": "e030463aea86d8a70e78af587c2cd542b9a2dc54e7b295a1ef1d2b5e828d4c8f",
+      "output": "images/guide_title.webp",
+      "size": [
+        827,
+        310
+      ],
+      "bytes": 61510,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_hand",
+      "source": "190:3137",
+      "original": "originals/figma/guide_hand.png",
+      "original_size": [
+        210,
+        225
+      ],
+      "original_sha256": "f9863228327236f76493c75f0da156ceff3a5a691684f59d3f94989827ddc6d0",
+      "output": "images/guide_hand.webp",
+      "size": [
+        187,
+        217
+      ],
+      "bytes": 5712,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_loading_bg",
+      "source": "190:3038",
+      "original": "originals/figma/guide_loading_bg.png",
+      "original_size": [
+        1125,
+        2436
+      ],
+      "original_sha256": "299e12491bd87ea24c501933ffdac6c3d18c2ccfc44a1571c5cedda6465a5752",
+      "output": "images/guide_loading_bg.webp",
+      "size": [
+        1122,
+        2436
+      ],
+      "bytes": 45696,
+      "method": "center crop, preserve aspect ratio, flatten on Figma canvas #FFFFFF"
+    },
+    {
+      "name": "guide_loading_icon",
+      "source": "190:3045",
+      "original": "originals/figma/guide_loading_icon.png",
+      "original_size": [
+        330,
+        330
+      ],
+      "original_sha256": "52e85550375d7be35d98bb93c2fd7b7f0ffa11dbb107209bb50a9590acd0e3ef",
+      "output": "images/guide_loading_icon.webp",
+      "size": [
+        306,
+        306
+      ],
+      "bytes": 9728,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide2_bg",
+      "source": "190:3140",
+      "original": "originals/figma/guide2_bg.png",
+      "original_size": [
+        1125,
+        2436
+      ],
+      "original_sha256": "f0ed4ebacef188f77a95fac0bed3d1627e665c454ea2895cc92f621db7ba8ac2",
+      "output": "images/guide2_bg.webp",
+      "size": [
+        1125,
+        2436
+      ],
+      "bytes": 115272,
+      "method": "center crop, preserve aspect ratio, flatten on Figma canvas #FFFFFF"
+    },
+    {
+      "name": "guide2_phone",
+      "source": "190:3191",
+      "original": "originals/figma/guide2_phone.png",
+      "original_size": [
+        366,
+        366
+      ],
+      "original_sha256": "e043714167d898caffba2a918738426108f2bb069fe6f7d006be17dd284b8d12",
+      "output": "images/guide2_phone.webp",
+      "size": [
+        366,
+        366
+      ],
+      "bytes": 37580,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_popup_illustration",
+      "source": "190:3114",
+      "original": "originals/figma/guide_popup_illustration.png",
+      "original_size": [
+        312,
+        312
+      ],
+      "original_sha256": "26c400634a85490f1657d5ffab2cf54b4023bafad4cef834b013d4dd8c218272",
+      "output": "images/guide_popup_illustration.webp",
+      "size": [
+        302,
+        275
+      ],
+      "bytes": 19142,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_legacy_bg",
+      "source": "novi_guide_game_bg.png",
+      "original": "originals/legacy/novi_guide_game_bg.png",
+      "original_size": [
+        1080,
+        2376
+      ],
+      "original_sha256": "e3528c685eba3bac1c6f4a52d0d8196d93225eb485bee2fbf1297d47cb8f856f",
+      "output": "images/guide_legacy_bg.webp",
+      "size": [
+        1080,
+        2376
+      ],
+      "bytes": 74392,
+      "method": "center crop, preserve aspect ratio, flatten on Figma canvas #FFFFFF"
+    },
+    {
+      "name": "guide_legacy_character",
+      "source": "novi_guide2_image.png",
+      "original": "originals/legacy/novi_guide2_image.png",
+      "original_size": [
+        354,
+        354
+      ],
+      "original_sha256": "8c7bf4b31e67ef34491c65b3a35a0fc0a59c8eacd7c7f98fcbd062515a37ece8",
+      "output": "images/guide_legacy_character.webp",
+      "size": [
+        354,
+        354
+      ],
+      "bytes": 35686,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_legacy_phone",
+      "source": "novi_guide2_image2.png",
+      "original": "originals/legacy/novi_guide2_image2.png",
+      "original_size": [
+        868,
+        1211
+      ],
+      "original_sha256": "4282feb9d4b87de2e0c29f757e52ac5b331b1936717ee150db7ab32dd8af7733",
+      "output": "images/guide_legacy_phone.webp",
+      "size": [
+        868,
+        1211
+      ],
+      "bytes": 36278,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_legacy_row_selected",
+      "source": "novi_b_guide_game_cell_bg_def.png",
+      "original": "originals/legacy/novi_b_guide_game_cell_bg_def.png",
+      "original_size": [
+        750,
+        126
+      ],
+      "original_sha256": "68e7e7fa791d74c9b7589dfb753f03dab382de55a81ca4924d445c4c158ff8ef",
+      "output": "images/guide_legacy_row_selected.webp",
+      "size": [
+        750,
+        126
+      ],
+      "bytes": 1270,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_legacy_row_other",
+      "source": "novi_guide_game_cell_bg_other.png",
+      "original": "originals/legacy/novi_guide_game_cell_bg_other.png",
+      "original_size": [
+        875,
+        146
+      ],
+      "original_sha256": "6361ff0afd1983c6f4a6bfec80f50ea3da2da65ae4f4145c218191373fd631b1",
+      "output": "images/guide_legacy_row_other.webp",
+      "size": [
+        875,
+        146
+      ],
+      "bytes": 2092,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_legacy_home_screen",
+      "source": "novi_guide4_image_page4.png",
+      "original": "originals/legacy/novi_guide4_image_page4.png",
+      "original_size": [
+        744,
+        818
+      ],
+      "original_sha256": "1231ca92935930406ecdc982d7fc52fa17b6e0e2c7fdc5629b9de3c506108470",
+      "output": "images/guide_legacy_home_screen.webp",
+      "size": [
+        744,
+        818
+      ],
+      "bytes": 24796,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_legacy_ic_home_app",
+      "source": "novi_icon_homeapp.png",
+      "original": "originals/legacy/novi_icon_homeapp.png",
+      "original_size": [
+        236,
+        236
+      ],
+      "original_sha256": "57311b4f3861779192d507b4e8ba7f8b53721f49c829e63d95ea70e022c32054",
+      "output": "images/guide_legacy_ic_home_app.webp",
+      "size": [
+        236,
+        236
+      ],
+      "bytes": 2628,
+      "method": "contain, preserve aspect ratio, transparent padding"
+    },
+    {
+      "name": "guide_legacy_btn_main",
+      "source": "novi_btn_main_bg.9.png",
+      "original": "originals/legacy/novi_btn_main_bg.9.png",
+      "original_size": [
+        499,
+        178
+      ],
+      "original_sha256": "669d69544c7b76a5fcda97569e871a9136323a3e3f4f3c9d64fd8f51a26cfdc7",
+      "output": "images/guide_legacy_btn_main.png",
+      "size": [
+        497,
+        176
+      ],
+      "bytes": 2928,
+      "method": "crop 1px nine-patch markers"
+    },
+    {
+      "name": "guide_legacy_btn_sec",
+      "source": "novi_btn_sec_bg.9.png",
+      "original": "originals/legacy/novi_btn_sec_bg.9.png",
+      "original_size": [
+        499,
+        178
+      ],
+      "original_sha256": "400ab11b466ecc9f75ab90e3066ec03d66dc0bcf22c1929521914826046d65f1",
+      "output": "images/guide_legacy_btn_sec.png",
+      "size": [
+        497,
+        176
+      ],
+      "bytes": 2970,
+      "method": "crop 1px nine-patch markers"
+    }
+  ]
+}

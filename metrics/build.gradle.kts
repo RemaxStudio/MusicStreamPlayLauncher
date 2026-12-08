@@ -7,7 +7,7 @@ val analyticsConfig = findProperty("analytics") as? Map<*, *>
 
 android {
     namespace = "net.corekit.metrics"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

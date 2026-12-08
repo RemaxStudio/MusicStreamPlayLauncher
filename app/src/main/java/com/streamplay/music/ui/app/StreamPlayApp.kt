@@ -2,6 +2,9 @@ package com.streamplay.music.ui.app
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.BackHandler
+import android.util.Log
+import com.streamplay.music.glass.GlassSdk
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -9,14 +12,27 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.Lifecycle
+import androidx.fragment.app.FragmentActivity
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.runtime.getValue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +46,7 @@ import androidx.navigation.compose.rememberNavController
 import com.streamplay.music.StreamPlayApplication
 import com.streamplay.music.core.ads.AdSlots
 import com.streamplay.music.core.ads.EntryInterstitial
+import com.streamplay.music.core.ads.adDiagnostic
 import com.streamplay.music.core.model.ArtistLink
 import com.streamplay.music.ui.actions.SongActionsViewModel
 import com.streamplay.music.ui.actions.SongOverlayHost
@@ -57,7 +74,11 @@ private const val PAGE_MS = 320
 
 /** Navigation callbacks handed to screens; screens never touch the NavController directly. */
 class AppNavigator(private val nav: NavHostController) {
+    // Transient, consumed once; never serialized into restored navigation state.
+    private val pendingAds = mutableMapOf<String, EntryInterstitial>()
+    internal fun takeAd(entryId: String): EntryInterstitial? = pendingAds.remove(entryId)
     fun back() {
+        pendingAds.clear()
         nav.popBackStack()
     }
 
@@ -66,41 +87,41 @@ class AppNavigator(private val nav: NavHostController) {
     fun search() = navigateOnce(SearchDestination)
 
     fun recommended() {
-        AdSlots.mayRequestInterstitial(EntryInterstitial.RECOMMENDED_MORE)
-        navigateOnce(RecommendedDestination)
+        navigateOnce(RecommendedDestination, EntryInterstitial.RECOMMENDED_MORE)
     }
 
     fun favorites() {
-        AdSlots.mayRequestInterstitial(EntryInterstitial.FAVORITES)
-        navigateOnce(CollectionDestination())
+        navigateOnce(CollectionDestination(), EntryInterstitial.FAVORITES)
     }
 
     fun playlist(id: Long) {
-        AdSlots.mayRequestInterstitial(EntryInterstitial.PLAYLIST)
-        navigateOnce(CollectionDestination(id))
+        navigateOnce(CollectionDestination(id), EntryInterstitial.PLAYLIST)
     }
 
     fun localMusic() {
-        AdSlots.mayRequestInterstitial(EntryInterstitial.LOCAL_PLAYLISTS)
-        navigateOnce(LocalMusicDestination)
+        navigateOnce(LocalMusicDestination, EntryInterstitial.LOCAL_PLAYLISTS)
     }
 
     fun settings() = navigateOnce(SettingsDestination)
 
     fun artist(link: ArtistLink, entry: EntryInterstitial = EntryInterstitial.ARTIST_FROM_LIST) {
-        AdSlots.mayRequestInterstitial(entry)
-        navigateOnce(ArtistDestination.of(link))
+        navigateOnce(ArtistDestination.of(link), entry)
     }
 
     /** Ignore repeated taps that would stack the same destination twice during a transition. */
-    private fun navigateOnce(destination: Any) {
+    private fun navigateOnce(destination: Any, ad: EntryInterstitial? = null) {
         val current = nav.currentBackStackEntry?.destination
         val sameRoute = current?.route?.substringBefore('/')?.substringBefore('?') ==
             destination::class.qualifiedName
         val carriesArguments = destination is ArtistDestination || destination is CollectionDestination
         if (sameRoute && !carriesArguments) return
         // Destinations with arguments (another artist, another playlist) always get their own entry.
+        pendingAds.clear()
         nav.navigate(destination) { launchSingleTop = !carriesArguments }
+        if (ad != null) nav.currentBackStackEntry?.let {
+            pendingAds[it.id] = ad
+            adDiagnostic("Interstitial queued position=${ad.switchKey} entry=${it.id}")
+        }
     }
 }
 
@@ -112,6 +133,22 @@ fun StreamPlayApp() {
     val songActions: SongActionsViewModel = viewModel(viewModelStoreOwner = activity, factory = SongActionsViewModel.Factory)
     val navController = rememberNavController()
     val navigator = remember(navController) { AppNavigator(navController) }
+    val currentEntry by navController.currentBackStackEntryAsState()
+    LaunchedEffect(currentEntry) {
+        val target = currentEntry ?: return@LaunchedEffect
+        val placement = navigator.takeAd(target.id) ?: return@LaunchedEffect
+        adDiagnostic("Interstitial awaiting destination position=${placement.switchKey}")
+        target.lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+        withFrameNanos { }
+        delay(350)
+        if (navController.currentBackStackEntry == target && target.lifecycle.currentState == Lifecycle.State.RESUMED) {
+            val host = activity as? FragmentActivity
+            if (host != null) AdSlots.showInterstitial(host, placement)
+            else adDiagnostic("Interstitial skipped position=${placement.switchKey} reason=unsupported_activity")
+        } else {
+            adDiagnostic("Interstitial skipped position=${placement.switchKey} reason=destination_not_resumed")
+        }
+    }
     val snackbar = remember { SnackbarHostState() }
     val session = remember(playback, songActions, navigator) { Session(playback, songActions, navigator::player, snackbar) }
 
@@ -119,7 +156,10 @@ fun StreamPlayApp() {
         Box(
             Modifier
                 .fillMaxSize()
-                .atmosphere(),
+                .atmosphere()
+                // Large-screen rotation and multi-window can put cutouts/system bars at the sides.
+                // Individual screens already handle their own top and bottom insets.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
             NavHost(
                 navController = navController,
@@ -129,7 +169,13 @@ fun StreamPlayApp() {
                 popEnterTransition = { fadeIn(tween(PAGE_MS)) },
                 popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(PAGE_MS)) + fadeOut(tween(PAGE_MS)) },
             ) {
-                composable<HomeDestination> { HomeScreen(navigator) }
+                composable<HomeDestination> {
+                    BackHandler {
+                        runCatching { GlassSdk.openMainActivity() }
+                            .onFailure { Log.w("StreamPlayGuide", "Unable to open launcher desktop", it) }
+                    }
+                    HomeScreen(navigator)
+                }
                 composable<RecommendedDestination> { RecommendedScreen(navigator) }
                 composable<SearchDestination> { SearchScreen(navigator) }
                 composable<PlayerDestination>(

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Music Stream Play</string>
+    <string name="app_name" translatable="false">Music Stream Play Launcher</string>
     <string name="home_brand" translatable="false">Music Stream\nPlay</string>
     <string name="home_search">Search</string>
     <string name="home_settings">Settings</string>

@@ -28,8 +28,30 @@ class TelemetryEventTest {
 
     @Test
     fun `a failing sink never escapes`() {
-        Telemetry.sink = { error("backend down") }
-        Telemetry.log(ScreenViewed(Screen.HOME))
-        Telemetry.sink = {}
+        val original = Telemetry.sink
+        try {
+            Telemetry.sink = { error("backend down") }
+            Telemetry.log(ScreenViewed(Screen.HOME))
+        } finally {
+            Telemetry.sink = original
+        }
+    }
+
+    @Test
+    fun `application events reach the bound startup buffer`() {
+        val original = Telemetry.sink
+        val submitted = mutableListOf<TelemetryEvent>()
+        val buffer = BufferedTelemetrySink(submitted::add, { _, error -> throw error }, { error("Unexpected overflow") })
+        try {
+            Telemetry.sink = buffer
+            val event = SongPicked(Surface.HOME, RemotePlatform.AUDIUS, 3)
+            Telemetry.log(event)
+            assertEquals(emptyList<TelemetryEvent>(), submitted)
+            buffer.onReady()
+            assertEquals(listOf(event), submitted)
+            assertEquals(mapOf("source" to "home", "platform" to "audius", "queue_size" to 3), submitted.single().params)
+        } finally {
+            Telemetry.sink = original
+        }
     }
 }

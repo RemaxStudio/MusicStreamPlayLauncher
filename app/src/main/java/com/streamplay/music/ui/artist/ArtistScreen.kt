@@ -1,5 +1,7 @@
 package com.streamplay.music.ui.artist
 
+import com.streamplay.music.core.ads.MusicAdScreen
+import com.streamplay.music.core.ads.NativeSlot
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -107,116 +109,122 @@ fun ArtistScreen(navigator: AppNavigator, viewModel: ArtistViewModel = viewModel
     val artist = state.details?.artist
     val displayName = artist?.name ?: state.link.name
 
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            InlineTitleBar(stringResource(R.string.artist_title), onBack = navigator::back)
-            when {
-                state.isLoading && state.details == null && state.songs.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Palette.Lilac)
-                }
-                state.isUnavailable -> StatusPanel(
-                    title = stringResource(R.string.artist_load_failed),
-                    actionLabel = stringResource(R.string.search_retry),
-                    onAction = viewModel::reload,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 96.dp),
-                )
-                else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 112.dp)) {
-                    item(key = "hero") {
-                        ArtistHero(
-                            name = displayName,
-                            verified = artist?.isVerified == true,
-                            cover = listOfNotNull(state.details?.coverImage?.preferredUrl, artist?.image?.preferredUrl),
-                            portrait = artist?.image?.thumbnailCandidates().orEmpty().ifEmpty { listOfNotNull(artist?.image?.preferredUrl) },
-                        )
+    MusicAdScreen(
+        NativeSlot.ARTIST_BOTTOM,
+        eligible = !state.isUnavailable && (state.details != null || state.songs.isNotEmpty()),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                InlineTitleBar(stringResource(R.string.artist_title), onBack = navigator::back)
+                when {
+                    state.isLoading && state.details == null && state.songs.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Palette.Lilac)
                     }
-                    item(key = "stats") {
-                        ArtistStats(
-                            followers = artist?.followerCount,
-                            songs = artist?.trackCount ?: state.songs.size.takeIf { !state.canLoadMore },
-                            releases = state.details?.albumCount ?: state.releases.size.takeIf { state.releases.isNotEmpty() },
-                        )
-                    }
-                    item(key = "actions") {
-                        Row(
-                            Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            LilacButton(
-                                text = stringResource(R.string.artist_play_popular),
-                                icon = Icons.Rounded.PlayArrow,
-                                shape = RoundedCornerShape(14.dp),
-                                enabled = state.songs.isNotEmpty(),
-                                onClick = {
-                                    session.playback.playAll(state.songs, TelemetrySurface.ARTIST)
-                                    navigator.player()
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp),
+                    state.isUnavailable -> StatusPanel(
+                        title = stringResource(R.string.artist_load_failed),
+                        actionLabel = stringResource(R.string.search_retry),
+                        onAction = viewModel::reload,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 96.dp),
+                    )
+                    else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 112.dp)) {
+                        item(key = "hero") {
+                            ArtistHero(
+                                name = displayName,
+                                verified = artist?.isVerified == true,
+                                cover = listOfNotNull(state.details?.coverImage?.preferredUrl, artist?.image?.preferredUrl),
+                                portrait = artist?.image?.thumbnailCandidates().orEmpty().ifEmpty { listOfNotNull(artist?.image?.preferredUrl) },
                             )
-                            Spacer(Modifier.width(12.dp))
-                            FilledIconButton(
-                                onClick = {
-                                    Telemetry.log(SongActionTaken(SongAction.SHARE_ARTIST, TelemetrySurface.ARTIST, state.link.platform))
-                                    val url = artist?.permalink ?: artist?.website
-                                    val text = context.getString(R.string.artist_share_text, displayName, url ?: displayName)
-                                    context.startActivity(
-                                        Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null),
-                                    )
-                                },
-                                colors = IconButtonDefaults.filledIconButtonColors(containerColor = StreamPlay.colors.lilacTint, contentColor = Palette.Ink),
-                                modifier = Modifier.size(44.dp),
+                        }
+                        item(key = "stats") {
+                            ArtistStats(
+                                followers = artist?.followerCount,
+                                songs = artist?.trackCount ?: state.songs.size.takeIf { !state.canLoadMore },
+                                releases = state.details?.albumCount ?: state.releases.size.takeIf { state.releases.isNotEmpty() },
+                            )
+                        }
+                        item(key = "actions") {
+                            Row(
+                                Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Rounded.IosShare, stringResource(R.string.artist_share))
+                                LilacButton(
+                                    text = stringResource(R.string.artist_play_popular),
+                                    icon = Icons.Rounded.PlayArrow,
+                                    shape = RoundedCornerShape(14.dp),
+                                    enabled = state.songs.isNotEmpty(),
+                                    onClick = {
+                                        session.playback.playAll(state.songs, TelemetrySurface.ARTIST)
+                                        navigator.player()
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp),
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                FilledIconButton(
+                                    onClick = {
+                                        Telemetry.log(SongActionTaken(SongAction.SHARE_ARTIST, TelemetrySurface.ARTIST, state.link.platform))
+                                        val url = artist?.permalink ?: artist?.website
+                                        val text = context.getString(R.string.artist_share_text, displayName, url ?: displayName)
+                                        context.startActivity(
+                                            Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null),
+                                        )
+                                    },
+                                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = StreamPlay.colors.lilacTint, contentColor = Palette.Ink),
+                                    modifier = Modifier.size(44.dp),
+                                ) {
+                                    Icon(Icons.Rounded.IosShare, stringResource(R.string.artist_share))
+                                }
                             }
                         }
-                    }
-                    val bio = artist?.bio?.let { HtmlCompat.fromHtml(it, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() }
-                    if (!bio.isNullOrEmpty()) {
-                        item(key = "about") { AboutCard(bio, state.bioExpanded, viewModel::toggleBio) }
-                    }
-                    releaseSection("releases", R.string.artist_albums, state.releases, ArtistSection.RELEASES in state.failed, state.openingReleaseId, viewModel::playRelease, viewModel::reload)
-                    releaseSection("playlists", R.string.artist_playlists, state.playlists, ArtistSection.PLAYLISTS in state.failed, state.openingReleaseId, viewModel::playRelease, viewModel::reload)
-                    item(key = "popular-heading") {
-                        SectionHeading(stringResource(R.string.artist_popular_songs), Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp))
-                    }
-                    when {
-                        state.songs.isEmpty() && ArtistSection.SONGS in state.failed -> item(key = "songs-error") {
-                            RetryLine(stringResource(R.string.artist_songs_load_failed), viewModel::reload)
+                        val bio = artist?.bio?.let { HtmlCompat.fromHtml(it, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() }
+                        if (!bio.isNullOrEmpty()) {
+                            item(key = "about") { AboutCard(bio, state.bioExpanded, viewModel::toggleBio) }
                         }
-                        state.songs.isEmpty() && !state.isLoading -> item(key = "songs-empty") {
-                            Text(
-                                stringResource(R.string.artist_no_songs),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        releaseSection("releases", R.string.artist_albums, state.releases, ArtistSection.RELEASES in state.failed, state.openingReleaseId, viewModel::playRelease, viewModel::reload)
+                        releaseSection("playlists", R.string.artist_playlists, state.playlists, ArtistSection.PLAYLISTS in state.failed, state.openingReleaseId, viewModel::playRelease, viewModel::reload)
+                        item(key = "popular-heading") {
+                            SectionHeading(stringResource(R.string.artist_popular_songs), Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp))
+                        }
+                        when {
+                            state.songs.isEmpty() && ArtistSection.SONGS in state.failed -> item(key = "songs-error") {
+                                RetryLine(stringResource(R.string.artist_songs_load_failed), viewModel::reload)
+                            }
+                            state.songs.isEmpty() && !state.isLoading -> item(key = "songs-empty") {
+                                Text(
+                                    stringResource(R.string.artist_no_songs),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                                )
+                            }
+                            else -> itemsIndexed(state.songs, key = { _, song -> "song:${song.id}" }) { _, song ->
+                                SongRow(
+                                    onArtist = { navigator.artist(it) },
+                                    song = song,
+                                    isActive = song.id == playback.activeSongId,
+                                    onClick = {
+                                        session.playback.playFrom(state.songs, song, TelemetrySurface.ARTIST)
+                                        navigator.player()
+                                    },
+                                    modifier = Modifier.padding(start = 10.dp, end = 6.dp),
+                                    trailing = { MoreButton(song) { session.songActions.openMenu(song, TelemetrySurface.ARTIST) } },
+                                )
+                            }
+                        }
+                        item(key = "footer") {
+                            PagingFooter(
+                                isLoading = state.isLoadingMore,
+                                errorText = stringResource(R.string.artist_tap_to_retry, stringResource(R.string.artist_more_songs_load_failed))
+                                    .takeIf { ArtistSection.MORE_SONGS in state.failed },
+                                onRetry = viewModel::retryMore,
                             )
                         }
-                        else -> itemsIndexed(state.songs, key = { _, song -> "song:${song.id}" }) { _, song ->
-                            SongRow(
-                                song = song,
-                                isActive = song.id == playback.activeSongId,
-                                onClick = {
-                                    session.playback.playFrom(state.songs, song, TelemetrySurface.ARTIST)
-                                    navigator.player()
-                                },
-                                modifier = Modifier.padding(start = 10.dp, end = 6.dp),
-                                trailing = { MoreButton(song) { session.songActions.openMenu(song, TelemetrySurface.ARTIST) } },
-                            )
-                        }
-                    }
-                    item(key = "footer") {
-                        PagingFooter(
-                            isLoading = state.isLoadingMore,
-                            errorText = stringResource(R.string.artist_tap_to_retry, stringResource(R.string.artist_more_songs_load_failed))
-                                .takeIf { ArtistSection.MORE_SONGS in state.failed },
-                            onRetry = viewModel::retryMore,
-                        )
                     }
                 }
             }
+            SessionMiniPlayer(TelemetrySurface.ARTIST_MINI_PLAYER, Modifier.align(Alignment.BottomCenter))
         }
-        SessionMiniPlayer(TelemetrySurface.ARTIST_MINI_PLAYER, Modifier.align(Alignment.BottomCenter))
     }
 }
 

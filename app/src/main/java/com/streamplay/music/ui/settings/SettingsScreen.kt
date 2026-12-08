@@ -1,5 +1,7 @@
 package com.streamplay.music.ui.settings
 
+import com.streamplay.music.core.ads.MusicAdScreen
+import com.streamplay.music.core.ads.NativeSlot
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -109,54 +111,56 @@ fun SettingsScreen(navigator: AppNavigator, viewModel: SettingsViewModel = viewM
         }
     }
 
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color.Transparent,
-        topBar = { CollapsingTitleBar(stringResource(R.string.settings_title), navigator::back, scrollBehavior) },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            SettingsCard(StreamPlay.colors.cardGrouped) {
-                SettingsRow(
-                    icon = Icons.Outlined.Language,
-                    label = stringResource(R.string.settings_language),
-                    value = stringResource(state.language.labelRes),
-                    onClick = {
-                        Telemetry.log(SettingsUsed(SettingsAction.OPEN_LANGUAGE))
-                        pickingLanguage = true
-                    },
-                )
-            }
-            SettingsCard(StreamPlay.colors.recessed) {
-                SettingsRow(
-                    icon = Icons.Outlined.PrivacyTip,
-                    label = stringResource(R.string.settings_privacy_policy),
-                    onClick = { openLink(state.privacyPolicyUrl, SettingsAction.OPEN_PRIVACY_POLICY) },
-                )
-                RowDivider(startInset = 58.dp, endInset = 16.dp)
-                SettingsRow(
-                    icon = Icons.AutoMirrored.Outlined.Article,
-                    label = stringResource(R.string.settings_terms_of_service),
-                    onClick = { openLink(state.termsOfServiceUrl, SettingsAction.OPEN_TERMS_OF_SERVICE) },
-                )
-                RowDivider(startInset = 58.dp, endInset = 16.dp)
-                SettingsRow(
-                    icon = Icons.Outlined.Email,
-                    label = stringResource(R.string.settings_feedback),
-                    onClick = {
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:$feedbackEmail".toUri()))
-                        } catch (_: ActivityNotFoundException) {
-                            scope.launch { session.snackbar.showSnackbar(noEmailApp) }
-                        }
-                    },
-                )
+    MusicAdScreen(NativeSlot.SETTINGS_BOTTOM) {
+        Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = Color.Transparent,
+            topBar = { CollapsingTitleBar(stringResource(R.string.settings_title), navigator::back, scrollBehavior) },
+        ) { padding ->
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                SettingsCard(StreamPlay.colors.cardGrouped) {
+                    SettingsRow(
+                        icon = Icons.Outlined.Language,
+                        label = stringResource(R.string.settings_language),
+                        value = stringResource(state.language.labelRes),
+                        onClick = {
+                            Telemetry.log(SettingsUsed(SettingsAction.OPEN_LANGUAGE))
+                            pickingLanguage = true
+                        },
+                    )
+                }
+                SettingsCard(StreamPlay.colors.recessed) {
+                    SettingsRow(
+                        icon = Icons.Outlined.PrivacyTip,
+                        label = stringResource(R.string.settings_privacy_policy),
+                        onClick = { openLink(state.privacyPolicyUrl, SettingsAction.OPEN_PRIVACY_POLICY) },
+                    )
+                    RowDivider(startInset = 58.dp, endInset = 16.dp)
+                    SettingsRow(
+                        icon = Icons.AutoMirrored.Outlined.Article,
+                        label = stringResource(R.string.settings_terms_of_service),
+                        onClick = { openLink(state.termsOfServiceUrl, SettingsAction.OPEN_TERMS_OF_SERVICE) },
+                    )
+                    RowDivider(startInset = 58.dp, endInset = 16.dp)
+                    SettingsRow(
+                        icon = Icons.Outlined.Email,
+                        label = stringResource(R.string.settings_feedback),
+                        onClick = {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:$feedbackEmail".toUri()))
+                            } catch (_: ActivityNotFoundException) {
+                                scope.launch { session.snackbar.showSnackbar(noEmailApp) }
+                            }
+                        },
+                    )
+                }
             }
         }
     }

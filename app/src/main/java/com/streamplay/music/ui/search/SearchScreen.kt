@@ -1,5 +1,7 @@
 package com.streamplay.music.ui.search
 
+import com.streamplay.music.core.ads.MusicAdScreen
+import com.streamplay.music.core.ads.NativeSlot
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -78,75 +80,81 @@ fun SearchScreen(navigator: AppNavigator, viewModel: SearchViewModel = viewModel
     // Scrolling the results hides the keyboard so the list isn't half covered.
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) keyboard?.hide() }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .imePadding(),
+    MusicAdScreen(
+        NativeSlot.SEARCH_RESULTS_BOTTOM,
+        eligible = state.results.isNotEmpty() && !state.isSearching && state.issue == null,
     ) {
-        LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 32.dp), modifier = Modifier.fillMaxSize()) {
-            item(key = "title", contentType = "title") {
-                Text(
-                    text = stringResource(R.string.home_search),
-                    style = MaterialTheme.typography.displaySmall,
-                    modifier = Modifier
-                        .padding(start = 18.dp, top = 12.dp, bottom = 14.dp)
-                        .semantics { heading() },
-                )
-            }
-            item(key = "field", contentType = "field") {
-                SearchBarRow(
-                    query = state.query,
-                    onQueryChange = viewModel::onQueryChange,
-                    onSubmit = { keyboard?.hide() },
-                    onCancel = navigator::back,
-                )
-            }
-            when {
-                state.isSearching -> item(key = "progress") {
-                    Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Palette.Lilac)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .imePadding(),
+        ) {
+            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 32.dp), modifier = Modifier.fillMaxSize()) {
+                item(key = "title", contentType = "title") {
+                    Text(
+                        text = stringResource(R.string.home_search),
+                        style = MaterialTheme.typography.displaySmall,
+                        modifier = Modifier
+                            .padding(start = 18.dp, top = 12.dp, bottom = 14.dp)
+                            .semantics { heading() },
+                    )
+                }
+                item(key = "field", contentType = "field") {
+                    SearchBarRow(
+                        query = state.query,
+                        onQueryChange = viewModel::onQueryChange,
+                        onSubmit = { keyboard?.hide() },
+                        onCancel = navigator::back,
+                    )
+                }
+                when {
+                    state.isSearching -> item(key = "progress") {
+                        Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = Palette.Lilac)
+                        }
                     }
-                }
-                state.issue != null -> item(key = "issue") {
-                    StatusPanel(
-                        title = stringResource(state.issue!!.titleRes),
-                        message = state.issue!!.detailRes?.let { stringResource(it) },
-                        actionLabel = stringResource(R.string.search_retry),
-                        onAction = viewModel::retry,
-                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 64.dp),
-                    )
-                }
-                state.showsNoResults -> item(key = "empty") {
-                    StatusPanel(
-                        title = stringResource(R.string.search_empty),
-                        illustration = R.drawable.img_state_empty_box,
-                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 64.dp),
-                    )
-                }
-                state.results.isNotEmpty() -> {
-                    item(key = "gap") { Spacer(Modifier.height(16.dp)) }
-                    groupedSongs(
-                        songs = state.results,
-                        keyPrefix = "hit",
-                        activeSongId = playback.activeSongId,
-                        fill = colors.cardGrouped,
-                        edge = colors.cardGroupedEdge,
-                        radius = 18.dp,
-                        title = { song -> highlightMatches(song.title, state.query, Palette.Lilac) },
-                        onPlay = { song ->
-                            keyboard?.hide()
-                            session.playback.playFrom(state.results, song, Surface.SEARCH)
-                            navigator.player()
-                        },
-                        trailing = { song -> MoreButton(song) { session.songActions.openMenu(song, Surface.SEARCH) } },
-                    )
-                    item(key = "footer") {
-                        PagingFooter(
-                            isLoading = state.isLoadingMore,
-                            errorText = state.pageIssue?.let { stringResource(it.titleRes) },
-                            onRetry = viewModel::retry,
+                    state.issue != null -> item(key = "issue") {
+                        StatusPanel(
+                            title = stringResource(state.issue!!.titleRes),
+                            message = state.issue!!.detailRes?.let { stringResource(it) },
+                            actionLabel = stringResource(R.string.search_retry),
+                            onAction = viewModel::retry,
+                            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 64.dp),
                         )
+                    }
+                    state.showsNoResults -> item(key = "empty") {
+                        StatusPanel(
+                            title = stringResource(R.string.search_empty),
+                            illustration = R.drawable.img_state_empty_box,
+                            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 64.dp),
+                        )
+                    }
+                    state.results.isNotEmpty() -> {
+                        item(key = "gap") { Spacer(Modifier.height(16.dp)) }
+                        groupedSongs(
+                            onArtist = { navigator.artist(it) },
+                            songs = state.results,
+                            keyPrefix = "hit",
+                            activeSongId = playback.activeSongId,
+                            fill = colors.cardGrouped,
+                            edge = colors.cardGroupedEdge,
+                            radius = 18.dp,
+                            title = { song -> highlightMatches(song.title, state.query, Palette.Lilac) },
+                            onPlay = { song ->
+                                keyboard?.hide()
+                                session.playback.playFrom(state.results, song, Surface.SEARCH)
+                                navigator.player()
+                            },
+                            trailing = { song -> MoreButton(song) { session.songActions.openMenu(song, Surface.SEARCH) } },
+                        )
+                        item(key = "footer") {
+                            PagingFooter(
+                                isLoading = state.isLoadingMore,
+                                errorText = state.pageIssue?.let { stringResource(it.titleRes) },
+                                onRetry = viewModel::retry,
+                            )
+                        }
                     }
                 }
             }

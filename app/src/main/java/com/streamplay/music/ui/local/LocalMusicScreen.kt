@@ -1,5 +1,7 @@
 package com.streamplay.music.ui.local
 
+import com.streamplay.music.core.ads.MusicAdScreen
+import com.streamplay.music.core.ads.NativeSlot
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,82 +76,85 @@ fun LocalMusicScreen(navigator: AppNavigator, viewModel: LocalMusicViewModel = v
         onPauseOrDispose { }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            InlineTitleBar(title = stringResource(R.string.local_music_title), onBack = navigator::back)
-            val panelModifier = Modifier.padding(horizontal = 18.dp, vertical = 24.dp)
-            when (state.phase) {
-                LocalLibraryPhase.NeedsPermission -> StatusPanel(
-                    title = stringResource(R.string.local_music_permission_title),
-                    message = stringResource(R.string.local_music_permission_message),
-                    illustration = R.drawable.img_state_music_folder,
-                    actionLabel = stringResource(R.string.local_music_allow_access),
-                    onAction = permission::requestOrOpenSettings,
-                    color = StreamPlay.colors.cardLibrary,
-                    edge = colors.cardLibraryEdge,
-                    modifier = panelModifier,
-                )
-                LocalLibraryPhase.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Palette.Lilac)
-                }
-                LocalLibraryPhase.Empty -> StatusPanel(
-                    title = stringResource(R.string.local_music_empty_title),
-                    message = stringResource(R.string.local_music_empty_message),
-                    illustration = R.drawable.img_state_empty_box,
-                    actionLabel = stringResource(R.string.local_music_scan_again),
-                    onAction = viewModel::retry,
-                    color = StreamPlay.colors.cardLibrary,
-                    edge = colors.cardLibraryEdge,
-                    modifier = panelModifier,
-                )
-                LocalLibraryPhase.Failed -> StatusPanel(
-                    title = stringResource(R.string.local_music_error_title),
-                    message = stringResource(R.string.load_error_local_music),
-                    illustration = R.drawable.img_state_empty_box,
-                    actionLabel = stringResource(R.string.search_retry),
-                    onAction = viewModel::retry,
-                    color = StreamPlay.colors.cardLibrary,
-                    edge = colors.cardLibraryEdge,
-                    modifier = panelModifier,
-                )
-                LocalLibraryPhase.Ready -> LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 112.dp)) {
-                    item(key = "overview", contentType = "overview") {
-                        DeviceOverview(
-                            songCount = state.totalSongs,
-                            folderCount = state.folderCount,
-                            onPlayAll = {
-                                session.playback.playAll(state.songs.take(QUEUE_CAP), TelemetrySurface.LOCAL_MUSIC)
+    MusicAdScreen(NativeSlot.LOCAL_MUSIC_BOTTOM, eligible = state.phase == LocalLibraryPhase.Ready) {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                InlineTitleBar(title = stringResource(R.string.local_music_title), onBack = navigator::back)
+                val panelModifier = Modifier.padding(horizontal = 18.dp, vertical = 24.dp)
+                when (state.phase) {
+                    LocalLibraryPhase.NeedsPermission -> StatusPanel(
+                        title = stringResource(R.string.local_music_permission_title),
+                        message = stringResource(R.string.local_music_permission_message),
+                        illustration = R.drawable.img_state_music_folder,
+                        actionLabel = stringResource(R.string.local_music_allow_access),
+                        onAction = permission::requestOrOpenSettings,
+                        color = StreamPlay.colors.cardLibrary,
+                        edge = colors.cardLibraryEdge,
+                        modifier = panelModifier,
+                    )
+                    LocalLibraryPhase.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Palette.Lilac)
+                    }
+                    LocalLibraryPhase.Empty -> StatusPanel(
+                        title = stringResource(R.string.local_music_empty_title),
+                        message = stringResource(R.string.local_music_empty_message),
+                        illustration = R.drawable.img_state_empty_box,
+                        actionLabel = stringResource(R.string.local_music_scan_again),
+                        onAction = viewModel::retry,
+                        color = StreamPlay.colors.cardLibrary,
+                        edge = colors.cardLibraryEdge,
+                        modifier = panelModifier,
+                    )
+                    LocalLibraryPhase.Failed -> StatusPanel(
+                        title = stringResource(R.string.local_music_error_title),
+                        message = stringResource(R.string.load_error_local_music),
+                        illustration = R.drawable.img_state_empty_box,
+                        actionLabel = stringResource(R.string.search_retry),
+                        onAction = viewModel::retry,
+                        color = StreamPlay.colors.cardLibrary,
+                        edge = colors.cardLibraryEdge,
+                        modifier = panelModifier,
+                    )
+                    LocalLibraryPhase.Ready -> LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 112.dp)) {
+                        item(key = "overview", contentType = "overview") {
+                            DeviceOverview(
+                                songCount = state.totalSongs,
+                                folderCount = state.folderCount,
+                                onPlayAll = {
+                                    session.playback.playAll(state.songs.take(QUEUE_CAP), TelemetrySurface.LOCAL_MUSIC)
+                                    navigator.player()
+                                },
+                            )
+                        }
+                        if (state.folders.size > 1) {
+                            item(key = "folders", contentType = "folders") { FolderChips(state.folders, viewModel::selectFolder) }
+                        }
+                        groupedSongs(
+                            onArtist = { navigator.artist(it) },
+                            songs = state.songs,
+                            keyPrefix = "device",
+                            activeSongId = playback.activeSongId,
+                            fill = colors.cardLibrary,
+                            edge = colors.cardLibraryEdge,
+                            radius = 22.dp,
+                            onPlay = { song ->
+                                session.playback.playFrom(state.songs.queueAround(song), song, TelemetrySurface.LOCAL_MUSIC)
                                 navigator.player()
+                            },
+                            trailing = { song ->
+                                Text(
+                                    formatDuration(song.durationMs),
+                                    style = StreamType.duration,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                MoreButton(song) { session.songActions.openMenu(song, TelemetrySurface.LOCAL_MUSIC) }
                             },
                         )
                     }
-                    if (state.folders.size > 1) {
-                        item(key = "folders", contentType = "folders") { FolderChips(state.folders, viewModel::selectFolder) }
-                    }
-                    groupedSongs(
-                        songs = state.songs,
-                        keyPrefix = "device",
-                        activeSongId = playback.activeSongId,
-                        fill = colors.cardLibrary,
-                        edge = colors.cardLibraryEdge,
-                        radius = 22.dp,
-                        onPlay = { song ->
-                            session.playback.playFrom(state.songs.queueAround(song), song, TelemetrySurface.LOCAL_MUSIC)
-                            navigator.player()
-                        },
-                        trailing = { song ->
-                            Text(
-                                formatDuration(song.durationMs),
-                                style = StreamType.duration,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            MoreButton(song) { session.songActions.openMenu(song, TelemetrySurface.LOCAL_MUSIC) }
-                        },
-                    )
                 }
             }
+            SessionMiniPlayer(TelemetrySurface.LOCAL_MINI_PLAYER, Modifier.align(Alignment.BottomCenter))
         }
-        SessionMiniPlayer(TelemetrySurface.LOCAL_MINI_PLAYER, Modifier.align(Alignment.BottomCenter))
     }
 }
 

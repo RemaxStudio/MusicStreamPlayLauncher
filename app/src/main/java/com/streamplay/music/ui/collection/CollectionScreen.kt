@@ -1,5 +1,7 @@
 package com.streamplay.music.ui.collection
 
+import com.streamplay.music.core.ads.MusicAdScreen
+import com.streamplay.music.core.ads.NativeSlot
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -100,103 +102,110 @@ fun CollectionScreen(navigator: AppNavigator) {
     }
     BackHandler(enabled = state.isSelecting, onBack = viewModel::stopSelecting)
 
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color.Transparent,
-        topBar = {
-            CollapsingTitleBar(
-                title = if (state.isSelecting) {
-                    stringResource(R.string.playlist_selected_count, state.selectedIds.size)
-                } else {
-                    state.title.orEmpty()
-                },
-                onBack = { if (state.isSelecting) viewModel.stopSelecting() else navigator.back() },
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    if (state.isSelecting) {
-                        IconButton(onClick = viewModel::removeSelected, enabled = state.selectedIds.isNotEmpty()) {
-                            Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.playlist_remove_selected))
-                        }
+    MusicAdScreen(
+        if (state.isFavorites) NativeSlot.FAVORITES_BOTTOM else NativeSlot.PLAYLIST_BOTTOM,
+        eligible = state.isLoaded && state.songs.isNotEmpty() && !state.isGone,
+        visible = !state.isSelecting,
+    ) {
+        Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = Color.Transparent,
+            topBar = {
+                CollapsingTitleBar(
+                    title = if (state.isSelecting) {
+                        stringResource(R.string.playlist_selected_count, state.selectedIds.size)
                     } else {
-                        if (state.songs.isNotEmpty()) {
-                            IconButton(onClick = viewModel::startSelecting) {
-                                Icon(Icons.Rounded.Checklist, stringResource(R.string.playlist_select))
+                        state.title.orEmpty()
+                    },
+                    onBack = { if (state.isSelecting) viewModel.stopSelecting() else navigator.back() },
+                    scrollBehavior = scrollBehavior,
+                    actions = {
+                        if (state.isSelecting) {
+                            IconButton(onClick = viewModel::removeSelected, enabled = state.selectedIds.isNotEmpty()) {
+                                Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.playlist_remove_selected))
+                            }
+                        } else {
+                            if (state.songs.isNotEmpty()) {
+                                IconButton(onClick = viewModel::startSelecting) {
+                                    Icon(Icons.Rounded.Checklist, stringResource(R.string.playlist_select))
+                                }
+                            }
+                            if (!state.isFavorites) {
+                                Box {
+                                    IconButton(onClick = { menuOpen = true }) {
+                                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.home_more))
+                                    }
+                                    DropdownMenu(
+                                        expanded = menuOpen,
+                                        onDismissRequest = { menuOpen = false },
+                                        containerColor = StreamPlay.colors.dialog,
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.playlist_delete), color = Palette.Coral) },
+                                            leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null, tint = Palette.Coral) },
+                                            onClick = {
+                                                menuOpen = false
+                                                confirmDelete = true
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
-                        if (!state.isFavorites) {
-                            Box {
-                                IconButton(onClick = { menuOpen = true }) {
-                                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.home_more))
-                                }
-                                DropdownMenu(
-                                    expanded = menuOpen,
-                                    onDismissRequest = { menuOpen = false },
-                                    containerColor = StreamPlay.colors.dialog,
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.playlist_delete), color = Palette.Coral) },
-                                        leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null, tint = Palette.Coral) },
-                                        onClick = {
-                                            menuOpen = false
-                                            confirmDelete = true
-                                        },
-                                    )
-                                }
-                            }
+                    },
+                )
+            },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                if (state.isLoaded && state.songs.isEmpty()) {
+                    GroupedCard(
+                        color = StreamPlay.colors.cardLibrary,
+                        edge = colors.cardLibraryEdge,
+                        shape = RoundedCornerShape(22.dp),
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                    ) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 40.dp, horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(22.dp),
+                        ) {
+                            PlaylistGlyphBadge()
+                            Text(
+                                stringResource(if (state.isFavorites) R.string.playlist_favorites_empty else R.string.playlist_tracks_empty),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     }
-                },
-            )
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            if (state.isLoaded && state.songs.isEmpty()) {
-                GroupedCard(
-                    color = StreamPlay.colors.cardLibrary,
-                    edge = colors.cardLibraryEdge,
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                ) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 40.dp, horizontal = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(22.dp),
-                    ) {
-                        PlaylistGlyphBadge()
-                        Text(
-                            stringResource(if (state.isFavorites) R.string.playlist_favorites_empty else R.string.playlist_tracks_empty),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                            textAlign = TextAlign.Center,
+                } else {
+                    LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
+                        groupedSongs(
+                            onArtist = if (state.isSelecting) null else { link -> navigator.artist(link) },
+                            songs = state.songs,
+                            keyPrefix = "saved",
+                            activeSongId = playback.activeSongId,
+                            fill = colors.cardLibrary,
+                            edge = colors.cardLibraryEdge,
+                            radius = 22.dp,
+                            onPlay = { song ->
+                                if (state.isSelecting) {
+                                    viewModel.toggle(song.id)
+                                } else {
+                                    session.playback.playFrom(state.songs, song, surface)
+                                    navigator.player()
+                                }
+                            },
+                            trailing = { song ->
+                                if (state.isSelecting) {
+                                    SelectionCheckbox(checked = song.id in state.selectedIds, onCheckedChange = { viewModel.toggle(song.id) })
+                                } else {
+                                    MoreButton(song) { session.songActions.openMenu(song, surface) }
+                                }
+                            },
                         )
                     }
-                }
-            } else {
-                LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
-                    groupedSongs(
-                        songs = state.songs,
-                        keyPrefix = "saved",
-                        activeSongId = playback.activeSongId,
-                        fill = colors.cardLibrary,
-                        edge = colors.cardLibraryEdge,
-                        radius = 22.dp,
-                        onPlay = { song ->
-                            if (state.isSelecting) {
-                                viewModel.toggle(song.id)
-                            } else {
-                                session.playback.playFrom(state.songs, song, surface)
-                                navigator.player()
-                            }
-                        },
-                        trailing = { song ->
-                            if (state.isSelecting) {
-                                SelectionCheckbox(checked = song.id in state.selectedIds, onCheckedChange = { viewModel.toggle(song.id) })
-                            } else {
-                                MoreButton(song) { session.songActions.openMenu(song, surface) }
-                            }
-                        },
-                    )
                 }
             }
         }

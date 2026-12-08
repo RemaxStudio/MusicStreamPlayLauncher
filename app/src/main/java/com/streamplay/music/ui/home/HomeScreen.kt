@@ -1,5 +1,7 @@
 package com.streamplay.music.ui.home
 
+import com.streamplay.music.core.ads.MusicAdScreen
+import com.streamplay.music.core.ads.NativeSlot
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +23,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.streamplay.music.R
+import com.streamplay.music.core.model.ArtistLink
 import com.streamplay.music.core.model.Song
 import com.streamplay.music.core.remote.HomeExperience
 import com.streamplay.music.core.telemetry.Screen
@@ -67,63 +70,70 @@ fun HomeScreen(navigator: AppNavigator, viewModel: HomeViewModel = viewModel(fac
     }
     val openMenu: (Song) -> Unit = { session.songActions.openMenu(it, Surface.HOME) }
 
-    Box(Modifier.fillMaxSize()) {
-        if (!state.isReady) {
-            CircularProgressIndicator(color = Palette.Lilac, modifier = Modifier.align(Alignment.Center))
-            return@Box
-        }
-        val streaming = state.experience == HomeExperience.STREAMING
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 112.dp),
-        ) {
-            item(key = "header", contentType = "header") {
-                HomeHeader(
-                    showSearch = streaming,
-                    onSearch = navigator::search,
-                    onSettings = navigator::settings,
-                )
+    MusicAdScreen(
+        NativeSlot.HOME_BOTTOM,
+        eligible = state.isReady && (state.recent.isNotEmpty() || if (state.experience == HomeExperience.STREAMING) state.feed is FeedState.Ready else state.device is DeviceSection.Ready),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            if (!state.isReady) {
+                CircularProgressIndicator(color = Palette.Lilac, modifier = Modifier.align(Alignment.Center))
+                return@Box
             }
-            if (streaming) {
-                streamingShelves(
-                    feed = state.feed,
-                    activeSongId = state.activeSongId,
-                    shortcuts = state.shortcuts,
-                    onMore = navigator::recommended,
-                    onRetry = viewModel::retryFeed,
-                    onPlay = playSongs,
-                    onMenu = openMenu,
-                    onShortcut = { handleShortcut(it, navigator, session.songActions::startNewPlaylist) },
-                )
-            } else {
-                item(key = "playlists", contentType = "tray") {
-                    PlaylistTray(state.shortcuts) { handleShortcut(it, navigator, session.songActions::startNewPlaylist) }
+            val streaming = state.experience == HomeExperience.STREAMING
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 112.dp),
+            ) {
+                item(key = "header", contentType = "header") {
+                    HomeHeader(
+                        showSearch = streaming,
+                        onSearch = navigator::search,
+                        onSettings = navigator::settings,
+                    )
                 }
-                deviceSection(
-                    device = state.device,
+                if (streaming) {
+                    streamingShelves(
+                        onArtist = { navigator.artist(it) },
+                        feed = state.feed,
+                        activeSongId = state.activeSongId,
+                        shortcuts = state.shortcuts,
+                        onMore = navigator::recommended,
+                        onRetry = viewModel::retryFeed,
+                        onPlay = playSongs,
+                        onMenu = openMenu,
+                        onShortcut = { handleShortcut(it, navigator, session.songActions::startNewPlaylist) },
+                    )
+                } else {
+                    item(key = "playlists", contentType = "tray") {
+                        PlaylistTray(state.shortcuts) { handleShortcut(it, navigator, session.songActions::startNewPlaylist) }
+                    }
+                    deviceSection(
+                        device = state.device,
+                        activeSongId = state.activeSongId,
+                        onPlay = playSongs,
+                        onMenu = openMenu,
+                        onRequestAccess = permission::requestOrOpenSettings,
+                        onRescan = viewModel::rescanDevice,
+                        onPlayAll = { songs ->
+                            session.playback.playAll(songs, Surface.HOME)
+                            navigator.player()
+                        },
+                    )
+                }
+                recentSection(
+                    onArtist = { navigator.artist(it) },
+                    songs = state.recent,
                     activeSongId = state.activeSongId,
                     onPlay = playSongs,
                     onMenu = openMenu,
-                    onRequestAccess = permission::requestOrOpenSettings,
-                    onRescan = viewModel::rescanDevice,
                     onPlayAll = { songs ->
                         session.playback.playAll(songs, Surface.HOME)
                         navigator.player()
                     },
                 )
             }
-            recentSection(
-                songs = state.recent,
-                activeSongId = state.activeSongId,
-                onPlay = playSongs,
-                onMenu = openMenu,
-                onPlayAll = { songs ->
-                    session.playback.playAll(songs, Surface.HOME)
-                    navigator.player()
-                },
-            )
+            SessionMiniPlayer(Surface.HOME_MINI_PLAYER, Modifier.align(Alignment.BottomCenter))
         }
-        SessionMiniPlayer(Surface.HOME_MINI_PLAYER, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -137,6 +147,7 @@ private fun handleShortcut(shortcut: Shortcut, navigator: AppNavigator, newPlayl
 }
 
 private fun LazyListScope.streamingShelves(
+    onArtist: (ArtistLink) -> Unit,
     feed: FeedState,
     activeSongId: String?,
     shortcuts: List<Shortcut>,
@@ -167,12 +178,12 @@ private fun LazyListScope.streamingShelves(
         is FeedState.Ready -> {
             if (feed.recommendedPages.isNotEmpty()) {
                 item(key = "shelf", contentType = "shelf") {
-                    RecommendedShelf(feed.recommendedPages, activeSongId, onMore, onPlay, onMenu)
+                    RecommendedShelf(feed.recommendedPages, activeSongId, onMore, onPlay, onMenu, onArtist)
                 }
             }
             item(key = "playlists", contentType = "tray") { PlaylistTray(shortcuts, onShortcut) }
             if (feed.mostPlayed.isNotEmpty()) {
-                item(key = "most", contentType = "covers") { MostPlayedRow(feed.mostPlayed, activeSongId, onPlay) }
+                item(key = "most", contentType = "covers") { MostPlayedRow(feed.mostPlayed, activeSongId, onPlay, onArtist) }
             }
         }
     }
@@ -253,6 +264,7 @@ private fun LazyListScope.deviceSection(
 }
 
 private fun LazyListScope.recentSection(
+    onArtist: (ArtistLink) -> Unit,
     songs: List<Song>,
     activeSongId: String?,
     onPlay: (List<Song>, Song) -> Unit,
@@ -271,6 +283,7 @@ private fun LazyListScope.recentSection(
     groupedSongs(
         songs = songs,
         keyPrefix = "recent",
+        onArtist = onArtist,
         activeSongId = activeSongId,
         fill = HomeListFill,
         edge = HomeListEdge,

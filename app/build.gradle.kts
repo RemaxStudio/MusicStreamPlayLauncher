@@ -12,6 +12,82 @@ plugins {
     alias(libs.plugins.google.ksp)
     alias(libs.plugins.google.gms.google.services)
     alias(libs.plugins.google.firebase.crashlytics)
+    id("com.launcher.glass.host") version "1.0.13"
+    id("com.remax.launcher-guide") version "0.1.1-debug01"
+}
+
+launcherGuide { generateBridge.set(false) }
+
+// Local builds default to LocalDebug; the release workflow explicitly opts in.
+val enableGoogleRelease = providers.gradleProperty("enableGoogleRelease")
+    .map(String::toBoolean).getOrElse(false)
+androidComponents {
+    beforeVariants(selector().all()) { variant ->
+        variant.enable = variant.name == "localDebug" ||
+            (enableGoogleRelease && variant.name == "googleRelease")
+    }
+}
+
+val googleReleaseGlassTargetPackage = "com.musicplay.stream.playlist.online.audio.mp3"
+val googleReleaseGlassTag = "streamrelease"
+val googleReleaseGlassVersion = "1.0.0"
+val googleReleaseGlassModule = "$googleReleaseGlassTargetPackage-$googleReleaseGlassTag"
+val localDebugGlassTargetPackage = "com.leafmotivation.quizguessoncolor"
+val localDebugGlassModule = "$localDebugGlassTargetPackage-MusicStreamPlayLauncher"
+val localDebugGlassVersion = "1.0.0"
+
+// Plugin 1.0.13 validates Release applicationId against this global target.
+// GoogleRelease uses its own published delivery; LocalDebug is overridden below.
+glassHost {
+    targetPackageName.set(googleReleaseGlassTargetPackage)
+    sdkVersion.set(googleReleaseGlassVersion)
+    tag.set(googleReleaseGlassTag)
+    launcherActivityClass.set("com.streamplay.music.MainActivity")
+    appActivityClasses.set(listOf("com.streamplay.music.MainActivity", "com.remax.launcherguide.LauncherGuideActivity"))
+}
+
+configurations.configureEach {
+    val bom = when (name) {
+        "localImplementation" -> "$localDebugGlassModule-bom:$localDebugGlassVersion"
+        "googleImplementation" -> "$googleReleaseGlassModule-bom:$googleReleaseGlassVersion"
+        else -> null
+    }
+    if (bom != null) {
+        dependencies.add(project.dependencies.platform("com.glass.launcher:$bom"))
+    }
+    // Replace all three plugin inputs together, preserving the integration ZIP classifier.
+    if (name in setOf("localDebugImplementation", "glassLocalDebugAar", "glassLocalDebugIntegration")) {
+        withDependencies {
+            filterIsInstance<org.gradle.api.artifacts.ExternalModuleDependency>()
+                .filter { it.group == "com.glass.launcher" && it.name == googleReleaseGlassModule }
+                .forEach { original ->
+                    val replacement = project.dependencies.create(
+                        "com.glass.launcher:$localDebugGlassModule:$localDebugGlassVersion",
+                    ) as org.gradle.api.artifacts.ExternalModuleDependency
+                    replacement.isTransitive = original.isTransitive
+                    original.artifacts.forEach { artifact ->
+                        replacement.artifact {
+                            name = localDebugGlassModule
+                            type = artifact.type
+                            extension = artifact.extension
+                            classifier = artifact.classifier
+                        }
+                    }
+                    remove(original)
+                    add(replacement)
+                }
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withName("localDebug")) {
+        tasks.named<com.launcher.glass.host.GenerateGlassSdkTask>("generateLocalDebugGlassSdk") {
+            targetPackageName.set(localDebugGlassTargetPackage)
+            sdkVersion.set(localDebugGlassVersion)
+            coordinate.set("com.glass.launcher:$localDebugGlassModule:$localDebugGlassVersion")
+        }
+    }
 }
 
 /**
@@ -120,11 +196,24 @@ val bundleFileName: String = run {
 
 android {
     namespace = "com.streamplay.music"
-    compileSdk = 36
+    compileSdk = app.number("compileSdk", 37)
 
     defaultConfig {
+        // Optional channel fallbacks; bill resolves runtime ad-source IDs from Remote Config.
+        for (platform in listOf("admob", "gam", "pangle", "topon")) {
+            val config = rootProject.findProperty(platform) as? Map<*, *> ?: emptyMap<Any, Any>()
+            val units = config["adUnitIds"] as? Map<*, *> ?: emptyMap<Any, Any>()
+            for (kind in listOf("splash", "banner", "interstitial", "native", "full_native", "rewarded")) {
+                buildConfigField("String", "${platform.uppercase()}_${kind.uppercase()}_ID",
+                    (units[kind]?.toString().orEmpty()).asBuildConfigLiteral())
+            }
+            buildConfigField("String", "${platform.uppercase()}_APPLICATION_ID",
+                (config["applicationId"]?.toString().orEmpty()).asBuildConfigLiteral())
+            if (platform == "topon") buildConfigField("String", "TOPON_APP_KEY",
+                (config["appKey"]?.toString().orEmpty()).asBuildConfigLiteral())
+        }
         minSdk = app.number("minSdk", 26)
-        targetSdk = app.number("targetSdk", 35)
+        targetSdk = app.number("targetSdk", 37)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
@@ -193,11 +282,14 @@ android {
             isMinifyEnabled = minifyRelease
             isShrinkResources = minifyRelease && shrinkReleaseResources
             proguardFiles(
-                getDefaultProguardFile(
-                    if (minifyRelease && optimizeRelease) "proguard-android-optimize.txt" else "proguard-android.txt",
-                ),
+                getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            // AGP 9 rejects the legacy proguard-android.txt default file. Keep the
+            // existing explicit optimization override in an app-owned rules file.
+            if (minifyRelease && !optimizeRelease) {
+                proguardFiles("proguard-no-optimize.pro")
+            }
         }
     }
 
@@ -257,7 +349,18 @@ tasks.register("printGoogleReleaseAabName") {
 
 dependencies {
     implementation(project(":music-source"))
-    implementation(libs.remax.core)
+    implementation("com.github.toukaremax:bill:1.0.60") {
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
+        // Glass bundles the same renamed SDM classes; keep only its copy.
+        exclude(group = "com.thinkup.sdk", module = "adapter-tpn-sdm")
+        exclude(group = "com.smartdigimkttech.sdk", module = "smartdigimkttech-sdk")
+    }
+    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
+    implementation("androidx.cardview:cardview:1.0.0")
+    implementation(libs.remax.core) {
+        // utilcodex's legacy runtime duplicates Parcelize classes supplied by Glass.
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
+    }
 
     // Platform
     implementation(libs.androidx.core.ktx)
@@ -297,6 +400,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.uiautomator)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

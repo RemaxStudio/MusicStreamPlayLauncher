@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import net.corekit.core.controller.ChannelUserController
+import net.corekit.core.controller.AdSlotSwitchController
 import net.corekit.core.utils.ConfigRemoteManager
 
 /**
@@ -72,6 +73,11 @@ class RemoteSettingsSync(
 
     private suspend fun pull(trigger: Trigger): Boolean {
         // Remote reads may suspend; the lock only guards the final commit.
+        // CoreKit initializes this separate switch cache only once. Reload activated values
+        // before notifying consumers; a revision alone does not update isEnabled().
+        AdSlotSwitchController.reload()
+        com.streamplay.music.core.ads.AdSlots.configurationChanged()
+        com.streamplay.music.integration.ad.MusicAdInitializer.refreshRuntimeConfig()
         val homeRaw = read(KEY_HOME_MODE)
         val sourceRaw = read(KEY_SOURCE_CONFIG)
         val audience = audience()

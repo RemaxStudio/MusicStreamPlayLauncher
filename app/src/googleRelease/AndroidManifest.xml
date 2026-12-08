@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:name="com.streamplay.music.integration.GlassStreamPlayApplication"
+        tools:replace="android:name">
+        <!-- Uses the production streamrelease Glass delivery and shared custom-guide host. -->
+        <!-- Glass supplies the icon entry and opens this activity after its startup flow. -->
+        <activity
+            android:name="com.streamplay.music.MainActivity"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.music">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+    </application>
+</manifest>

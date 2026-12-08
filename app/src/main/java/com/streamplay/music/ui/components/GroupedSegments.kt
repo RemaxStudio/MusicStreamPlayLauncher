@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.streamplay.music.core.model.ArtistLink
 import com.streamplay.music.core.model.Song
 
 enum class SegmentPosition { SINGLE, FIRST, MIDDLE, LAST }
@@ -77,6 +78,7 @@ fun LazyListScope.groupedSongs(
     radius: Dp = 20.dp,
     highlightActive: Boolean = false,
     title: ((Song) -> AnnotatedString)? = null,
+    onArtist: ((ArtistLink) -> Unit)? = null,
     trailing: @Composable RowScope.(Song) -> Unit = {},
 ) {
     itemsIndexed(songs, key = { _, song -> "$keyPrefix:${song.id}" }, contentType = { _, _ -> "song" }) { index, song ->
@@ -94,6 +96,7 @@ fun LazyListScope.groupedSongs(
                 song = song,
                 isActive = active,
                 onClick = { onPlay(song) },
+                onArtist = onArtist,
                 highlight = highlightActive && active,
                 title = title?.invoke(song),
                 trailing = { trailing(song) },

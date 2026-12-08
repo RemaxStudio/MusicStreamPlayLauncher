@@ -126,97 +126,106 @@ fun PlayerScreen(navigator: AppNavigator, viewModel: PlayerViewModel = viewModel
 
     val position = rememberPlaybackPosition { session.playback.positionMs() }
 
-    Column(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        CenterAlignedTopAppBar(
-            title = { Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.titleMedium.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize * 0.95f)) },
-            navigationIcon = {
-                IconButton(onClick = navigator::back) {
-                    Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.player_close), modifier = Modifier.size(30.dp))
-                }
-            },
-            actions = {
-                val timerOn = state.sleepTimer != SleepTimerState.Off
-                IconButton(onClick = { showSleepTimer = true }, enabled = viewModel.sleepTimer.isAvailable || timerOn) {
-                    Icon(Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer_title), tint = if (timerOn) Palette.Lilac else MaterialTheme.colorScheme.onBackground)
-                }
-                IconButton(onClick = {
-                    viewModel.reportShare()
-                    shareApp(context)
-                }) {
-                    Icon(Icons.Rounded.IosShare, stringResource(R.string.player_share))
-                }
-            },
-            windowInsets = WindowInsets(0),
-            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                containerColor = Color.Transparent,
-                titleContentColor = MaterialTheme.colorScheme.onBackground,
-                navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                actionIconContentColor = MaterialTheme.colorScheme.onBackground,
-            ),
-        )
-
-        val song = state.song
-        Column(Modifier.weight(1f).padding(horizontal = 24.dp)) {
-            TitleBlock(
-                song = song,
-                isFavorite = state.isFavorite,
-                sleepTimer = state.sleepTimer,
-                onArtist = { link -> navigator.artist(link, EntryInterstitial.ARTIST_FROM_PLAYER) },
-                onFavorite = viewModel::toggleFavorite,
+        // Android 17 ignores portrait locks on large screens. In a short landscape or
+        // split-screen window, keep the controls reachable by scrolling the player.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .height(maxOf(maxHeight, 600.dp)),
+        ) {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.titleMedium.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize * 0.95f)) },
+                navigationIcon = {
+                    IconButton(onClick = navigator::back) {
+                        Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.player_close), modifier = Modifier.size(30.dp))
+                    }
+                },
+                actions = {
+                    val timerOn = state.sleepTimer != SleepTimerState.Off
+                    IconButton(onClick = { showSleepTimer = true }, enabled = viewModel.sleepTimer.isAvailable || timerOn) {
+                        Icon(Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer_title), tint = if (timerOn) Palette.Lilac else MaterialTheme.colorScheme.onBackground)
+                    }
+                    IconButton(onClick = {
+                        viewModel.reportShare()
+                        shareApp(context)
+                    }) {
+                        Icon(Icons.Rounded.IosShare, stringResource(R.string.player_share))
+                    }
+                },
+                windowInsets = WindowInsets(0),
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color.Transparent,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onBackground,
+                ),
             )
-            BoxWithConstraints(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-            ) {
-                // The stage is as large as possible while the actions and seek bar still fit below it.
-                val side = minOf(maxWidth, maxHeight - STAGE_RESERVED)
-                Column(Modifier.fillMaxSize()) {
-                    FlipStage(
-                        song = song,
-                        text = state.stageText,
-                        showingText = state.showingText,
-                        onToggle = viewModel::toggleStageFace,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .size(side.coerceAtLeast(120.dp)),
-                    )
-                    Spacer(Modifier.height(18.dp))
-                    StageActions(
-                        text = state.stageText,
-                        showingText = state.showingText,
-                        onToggle = viewModel::toggleStageFace,
-                        onAddToPlaylist = { song?.let { session.songActions.openPlaylistPicker(it, TelemetrySurface.PLAYER) } },
-                    )
-                    Spacer(Modifier.weight(1f))
-                    SeekBar(
-                        positionMs = position,
-                        durationMs = playback.durationMs,
-                        onSeek = { session.playback.seekTo(it, TelemetrySurface.PLAYER) },
-                    )
+
+            val song = state.song
+            Column(Modifier.weight(1f).padding(horizontal = 24.dp)) {
+                TitleBlock(
+                    song = song,
+                    isFavorite = state.isFavorite,
+                    sleepTimer = state.sleepTimer,
+                    onArtist = { link -> navigator.artist(link, EntryInterstitial.ARTIST_FROM_PLAYER) },
+                    onFavorite = viewModel::toggleFavorite,
+                )
+                BoxWithConstraints(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
+                ) {
+                    // The stage is as large as possible while the actions and seek bar still fit below it.
+                    val side = minOf(maxWidth, maxHeight - STAGE_RESERVED)
+                    Column(Modifier.fillMaxSize()) {
+                        FlipStage(
+                            song = song,
+                            text = state.stageText,
+                            showingText = state.showingText,
+                            onToggle = viewModel::toggleStageFace,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .size(side.coerceAtLeast(120.dp)),
+                        )
+                        Spacer(Modifier.height(18.dp))
+                        StageActions(
+                            text = state.stageText,
+                            showingText = state.showingText,
+                            onToggle = viewModel::toggleStageFace,
+                            onAddToPlaylist = { song?.let { session.songActions.openPlaylistPicker(it, TelemetrySurface.PLAYER) } },
+                        )
+                        Spacer(Modifier.weight(1f))
+                        SeekBar(
+                            positionMs = position,
+                            durationMs = playback.durationMs,
+                            onSeek = { session.playback.seekTo(it, TelemetrySurface.PLAYER) },
+                        )
+                    }
                 }
             }
+            Transport(
+                playWhenReady = playback.playWhenReady,
+                canSkip = playback.canSkip,
+                order = playback.order,
+                connected = playback.isConnected,
+                onOrder = { session.playback.cycleOrder(TelemetrySurface.PLAYER) },
+                onPrevious = { session.playback.skipPrevious(TelemetrySurface.PLAYER) },
+                onToggle = { session.playback.togglePlayPause(TelemetrySurface.PLAYER) },
+                onNext = { session.playback.skipNext(TelemetrySurface.PLAYER) },
+                onQueue = {
+                    session.playback.reportQueueOpened(TelemetrySurface.PLAYER)
+                    session.songActions.openUpNext()
+                },
+            )
         }
-        Transport(
-            playWhenReady = playback.playWhenReady,
-            canSkip = playback.canSkip,
-            order = playback.order,
-            connected = playback.isConnected,
-            onOrder = { session.playback.cycleOrder(TelemetrySurface.PLAYER) },
-            onPrevious = { session.playback.skipPrevious(TelemetrySurface.PLAYER) },
-            onToggle = { session.playback.togglePlayPause(TelemetrySurface.PLAYER) },
-            onNext = { session.playback.skipNext(TelemetrySurface.PLAYER) },
-            onQueue = {
-                session.playback.reportQueueOpened(TelemetrySurface.PLAYER)
-                session.songActions.openUpNext()
-            },
-        )
     }
 
     if (showSleepTimer) {

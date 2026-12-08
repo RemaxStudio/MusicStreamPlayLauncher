@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.streamplay.music.R
+import com.streamplay.music.core.model.ArtistLink
 import com.streamplay.music.core.model.Song
 import com.streamplay.music.ui.theme.Palette
 import com.streamplay.music.ui.theme.StreamPlay
@@ -56,8 +57,13 @@ fun SongRow(
     coverSize: Dp = 48.dp,
     onLongClick: (() -> Unit)? = null,
     highlight: Boolean = false,
+    onArtist: ((ArtistLink) -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
+    val artistLink = song.artistLink?.takeIf { it.artistId.isNotBlank() }
+    val openArtist: (() -> Unit)? = artistLink?.let { link ->
+        onArtist?.let { callback -> { callback(link) } }
+    }
     val titleColor = if (isActive) Palette.Lilac else MaterialTheme.colorScheme.onSurface
     val artistColor = if (isActive) Palette.Lilac else MaterialTheme.colorScheme.onSurfaceVariant
     val playingLabel = stringResource(R.string.player_currently_playing)
@@ -77,11 +83,16 @@ fun SongRow(
                 .padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SongCover(song, isActive, coverSize)
+            Box(Modifier.then(if (openArtist != null) Modifier.songClickable(onClick, onLongClick) else Modifier)) {
+                SongCover(song, isActive, coverSize)
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     text = title ?: AnnotatedString(song.title),
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (openArtist != null) Modifier.songClickable(onClick, onLongClick) else Modifier,
+                    ),
                     style = StreamType.songTitle,
                     color = titleColor,
                     maxLines = 1,
@@ -89,6 +100,10 @@ fun SongRow(
                 )
                 Text(
                     text = song.artist,
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (openArtist != null) Modifier.clickable(role = Role.Button, onClick = openArtist)
+                        else Modifier,
+                    ),
                     style = StreamType.songArtist,
                     color = artistColor,
                     maxLines = 1,

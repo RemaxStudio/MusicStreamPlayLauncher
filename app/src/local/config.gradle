@@ -51,11 +51,11 @@ ext {
 
     // 应用版本配置
     app = [applicationId: "com.leafmotivation.quizguessoncolor",
-           compileSdk   : 35,
+           compileSdk   : 37,
            minSdk       : 26,
-           targetSdk    : 35,
-           versionCode  : 1,
-           versionName  : "1.0.0"]
+           targetSdk    : 37,
+           versionCode  : 2,
+           versionName  : "1.0.1"]
 
     // 设置页法律链接集中配置，业务层不会硬编码站点地址。
     legal = [privacyPolicyUrl : "https://pperteam.com/privacy.html",
@@ -63,7 +63,7 @@ ext {
 
 
     // 统计归因配置
-    analytics = [adjustAppToken: "hopjs50gmuww",           // Adjust App Token
+    analytics = [adjustAppToken: "nktpi1ta3474",           // Adjust App Token
                  thinkingDataAppId: "871c0ebde6be4329b9b74acb3f08ba36",   // 数数 SDK APP ID
                  thinkingDataServerUrl: "https://ds.devs343.com",     // 数数上报域名
                  defaultUserChannel: "paid"]                           // 默认用户渠道，internal默认paid

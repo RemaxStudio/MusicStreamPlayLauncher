@@ -60,7 +60,7 @@ utilcodex = "1.31.1"
 window = "1.5.1"
 workRuntime = "2.9.0"
 
-agp = "8.13.1"
+agp = "9.3.2"
 baselineprofile = "1.4.1"
 kotlin = "2.2.21"
 protobuf = "0.9.5"

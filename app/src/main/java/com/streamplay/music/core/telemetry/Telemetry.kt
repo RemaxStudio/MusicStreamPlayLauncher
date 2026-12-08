@@ -1,12 +1,13 @@
 package com.streamplay.music.core.telemetry
 
+import android.util.Log
 import com.streamplay.source.model.RemotePlatform
 import java.util.Locale
 
 /**
  * Single exit for product analytics. Callers pass enums and counts only — search terms, song titles
  * and playlist names are never reported. Reporting failures must never interrupt playback or
- * navigation, so [Telemetry.sink] swallows everything.
+ * navigation, so [Telemetry.log] contains reporting failures.
  */
 sealed interface TelemetryEvent {
     val name: String
@@ -131,11 +132,12 @@ data class AudioPermissionResult(val outcome: Outcome) : TelemetryEvent {
 }
 
 object Telemetry {
-    /** Replace to forward events to an analytics backend; the default drops them. */
+    /** Bound by the host Application before screens and playback services start. */
     @Volatile
     var sink: (TelemetryEvent) -> Unit = {}
 
     fun log(event: TelemetryEvent) {
         runCatching { sink(event) }
+            .onFailure { Log.e("MusicTelemetry", "Reporting failed: ${event.name}", it) }
     }
 }

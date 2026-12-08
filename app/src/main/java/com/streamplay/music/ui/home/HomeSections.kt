@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.streamplay.music.R
+import com.streamplay.music.core.model.ArtistLink
 import com.streamplay.music.core.model.Song
 import com.streamplay.music.ui.actions.PlaylistCover
 import com.streamplay.music.ui.components.Artwork
@@ -119,6 +120,7 @@ fun RecommendedShelf(
     onMore: () -> Unit,
     onPlay: (List<Song>, Song) -> Unit,
     onMenu: (Song) -> Unit,
+    onArtist: (ArtistLink) -> Unit,
 ) {
     val all = pages.flatten()
     val pager = rememberPagerState { pages.size }
@@ -134,7 +136,7 @@ fun RecommendedShelf(
             pageSpacing = 24.dp,
             modifier = Modifier.padding(top = 4.dp),
         ) { index ->
-            ShelfPage(pages[index], activeSongId, onPlay = { onPlay(all, it) }, onMenu = onMenu)
+            ShelfPage(pages[index], activeSongId, onPlay = { onPlay(all, it) }, onMenu = onMenu, onArtist = onArtist)
         }
         PagerDots(
             count = pages.size,
@@ -147,7 +149,7 @@ fun RecommendedShelf(
 }
 
 @Composable
-private fun ShelfPage(songs: List<Song>, activeSongId: String?, onPlay: (Song) -> Unit, onMenu: (Song) -> Unit) {
+private fun ShelfPage(songs: List<Song>, activeSongId: String?, onPlay: (Song) -> Unit, onMenu: (Song) -> Unit, onArtist: (ArtistLink) -> Unit) {
     val featured = songs.firstOrNull() ?: return
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -158,7 +160,7 @@ private fun ShelfPage(songs: List<Song>, activeSongId: String?, onPlay: (Song) -
             .height(178.dp),
     ) {
         Row(Modifier.padding(7.dp)) {
-            FeaturedTile(featured, featured.id == activeSongId, onPlay, onMenu)
+            FeaturedTile(featured, featured.id == activeSongId, onPlay, onMenu, onArtist)
             VerticalDivider(
                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 6.dp),
                 color = Color(0x34AA9BBC),
@@ -170,6 +172,7 @@ private fun ShelfPage(songs: List<Song>, activeSongId: String?, onPlay: (Song) -
                         song = song,
                         isActive = song.id == activeSongId,
                         onClick = { onPlay(song) },
+                        onArtist = onArtist,
                         coverSize = 40.dp,
                         modifier = Modifier.height(54.dp),
                         trailing = { MoreButton(song) { onMenu(song) } },
@@ -181,7 +184,7 @@ private fun ShelfPage(songs: List<Song>, activeSongId: String?, onPlay: (Song) -
 }
 
 @Composable
-private fun FeaturedTile(song: Song, isActive: Boolean, onPlay: (Song) -> Unit, onMenu: (Song) -> Unit) {
+private fun FeaturedTile(song: Song, isActive: Boolean, onPlay: (Song) -> Unit, onMenu: (Song) -> Unit, onArtist: (ArtistLink) -> Unit) {
     Column(
         Modifier
             .width(124.dp)
@@ -214,7 +217,7 @@ private fun FeaturedTile(song: Song, isActive: Boolean, onPlay: (Song) -> Unit, 
             color = if (isActive) Palette.Lilac else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp),
+            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onPlay(song) }.padding(horizontal = 2.dp),
         )
         Text(
             song.artist,
@@ -222,7 +225,7 @@ private fun FeaturedTile(song: Song, isActive: Boolean, onPlay: (Song) -> Unit, 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
+            modifier = Modifier.fillMaxWidth().listArtistClick(song, onArtist).padding(horizontal = 2.dp, vertical = 2.dp),
         )
     }
 }
@@ -323,20 +326,20 @@ private fun ShortcutGlyph(icon: ImageVector) {
 }
 
 @Composable
-fun MostPlayedRow(songs: List<Song>, activeSongId: String?, onPlay: (List<Song>, Song) -> Unit) {
+fun MostPlayedRow(songs: List<Song>, activeSongId: String?, onPlay: (List<Song>, Song) -> Unit, onArtist: (ArtistLink) -> Unit) {
     Column(Modifier.padding(top = 14.dp)) {
         SectionHeading(stringResource(R.string.home_section_most_played), Modifier.padding(horizontal = 18.dp))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 18.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(songs, key = { it.id }) { song -> CoverTile(song, song.id == activeSongId) { onPlay(songs, song) } }
+            items(songs, key = { it.id }) { song -> CoverTile(song, song.id == activeSongId, onArtist) { onPlay(songs, song) } }
         }
     }
 }
 
 @Composable
-private fun CoverTile(song: Song, isActive: Boolean, onClick: () -> Unit) {
+private fun CoverTile(song: Song, isActive: Boolean, onArtist: (ArtistLink) -> Unit, onClick: () -> Unit) {
     Column(
         Modifier
             .width(110.dp)
@@ -363,7 +366,7 @@ private fun CoverTile(song: Song, isActive: Boolean, onClick: () -> Unit) {
             color = if (isActive) Palette.Lilac else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(top = 8.dp),
         )
         Text(
             song.artist,
@@ -371,7 +374,7 @@ private fun CoverTile(song: Song, isActive: Boolean, onClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth().listArtistClick(song, onArtist).padding(top = 4.dp, bottom = 4.dp),
         )
     }
 }
@@ -390,4 +393,10 @@ fun MostPlayedSkeleton() {
             }
         }
     }
+}
+
+/** Only stable artist IDs can open a detail page; device metadata is not an artist identity. */
+private fun Modifier.listArtistClick(song: Song, onArtist: (ArtistLink) -> Unit): Modifier {
+    val link = song.artistLink?.takeIf { it.artistId.isNotBlank() } ?: return this
+    return clickable(role = Role.Button) { onArtist(link) }
 }
